@@ -109,7 +109,7 @@ Past paper 2024 #math !high @fri ~3 *weekly
 - **Interface:** React 19 + TypeScript, bundled by Vite. Plain CSS, no UI framework.
 - **State:** [Zustand](https://github.com/pmndrs/zustand), saved locally on every change.
 - **Timers:** computed from wall-clock timestamps, so they stay exact when the window is minimised and survive a restart.
-- **Sound:** chime and background noise are generated with the Web Audio API. No audio files are shipped.
+- **Sound:** chime and background noise are synthesised with the Web Audio API. No audio files are shipped.
 
 ```
 src/
