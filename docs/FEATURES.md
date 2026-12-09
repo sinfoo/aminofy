@@ -133,7 +133,7 @@ All of these are in the app today.
 ### App
 98. Light, dark and system themes with six accent colours
 99. Command palette (Ctrl+K), page shortcuts (Ctrl+1 to 9), collapsible sidebar
-100. Local-first: no account, works offline, JSON backup export and import, example data on first run, end-of-day review
+100. Local-first: no account, works offline, JSON backup export and import, example data on first run, end-of-day review, update check with a download link
 
 ## Ideas for later
 
