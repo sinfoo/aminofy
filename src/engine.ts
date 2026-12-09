@@ -126,7 +126,7 @@ export function tick() {
     }
 
   const t = get().timer
-  document.title = t.running ? `${clock(timerView(t, now).ms)} · ${t.phase === 'focus' ? 'Focus' : 'Break'}` : 'Studentify'
+  document.title = t.running ? `${clock(timerView(t, now).ms)} · ${t.phase === 'focus' ? 'Focus' : 'Break'}` : 'Aminofy'
 }
 
 // ---------- notifications ----------

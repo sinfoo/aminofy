@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/cover.webp" alt="Studentify: Plan, Study, Achieve" width="100%">
+  <img src="assets/cover.webp" alt="Aminofy: Plan, Study, Achieve" width="100%">
 </p>
 
-<h1 align="center">Studentify</h1>
+<h1 align="center">Aminofy</h1>
 
 <p align="center">
   A study planner for Windows: timetable, tasks, objectives with milestones, and focus timers in one fast, offline app.
@@ -56,15 +56,15 @@ Everything is stored on your computer. There is no account, no server and no tra
 
 ### Download
 
-Get `Studentify_0.2.0_x64-setup.exe` from the [latest release](https://github.com/sinfoo/studentify/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen shows a warning: choose **More info → Run anyway**.
+Get `Aminofy_0.3.0_x64-setup.exe` from the [latest release](https://github.com/sinfoo/aminofy/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen shows a warning: choose **More info → Run anyway**.
 
 ### Build from source
 
 You need [Node.js 20+](https://nodejs.org), [Rust](https://rustup.rs) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/) (Microsoft C++ Build Tools; WebView2 ships with Windows 11).
 
 ```powershell
-git clone https://github.com/sinfoo/studentify.git
-cd studentify
+git clone https://github.com/sinfoo/aminofy.git
+cd aminofy
 npm install
 npm run tauri build
 ```

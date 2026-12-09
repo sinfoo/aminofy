@@ -73,7 +73,7 @@ export default function Settings() {
           <Toggle k="autoStart" label="Start the next phase automatically" hint="Breaks and focus rounds follow each other without a click." />
           <Toggle k="sound" label="Chime" hint="Play a sound when a round, countdown or alarm ends." />
           <Toggle k="notify" label="Notifications" hint="Rounds, alarms, and timetable entries starting in 10 minutes." />
-          <div className="row"><button className="btn sm" onClick={() => chime()}>Test chime</button><button className="btn sm" onClick={() => notify('Studentify', 'Notifications are working.')}>Test notification</button></div>
+          <div className="row"><button className="btn sm" onClick={() => chime()}>Test chime</button><button className="btn sm" onClick={() => notify('Aminofy', 'Notifications are working.')}>Test notification</button></div>
         </div>
       </div>
 
@@ -100,7 +100,7 @@ export default function Settings() {
           <h3>Your data</h3>
           <p className="ink2">Everything stays on this computer. No account, no cloud. Keep a backup somewhere safe.</p>
           <div className="row wrap">
-            <button className="btn" onClick={() => download(`studentify-backup-${dateKey()}.json`, exportJson(), 'application/json')}>Export backup</button>
+            <button className="btn" onClick={() => download(`aminofy-backup-${dateKey()}.json`, exportJson(), 'application/json')}>Export backup</button>
             <button className="btn" onClick={() => file.current?.click()}>Import backup</button>
             <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => { onImport(e.target.files?.[0]); e.target.value = '' }} />
           </div>

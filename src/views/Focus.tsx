@@ -256,7 +256,7 @@ function Alarms() {
               {DAYS.map((d, i) => <button type="button" key={i} className={'chip num' + (days.includes(i) ? ' on' : '')} style={{ width: 32, height: 32 }} aria-pressed={days.includes(i)} onClick={() => setDays(v => (v.includes(i) ? v.filter(x => x !== i) : [...v, i]))}>{d}</button>)}
             </div>
           </Field>
-          <p className="small muted">With no day chosen it rings once. Alarms ring while Studentify is open.</p>
+          <p className="small muted">With no day chosen it rings once. Alarms ring while Aminofy is open.</p>
           <button className="btn primary" style={{ alignSelf: 'flex-start' }}><Plus size={16} />Add alarm</button>
         </form>
       </div>

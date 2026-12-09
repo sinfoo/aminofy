@@ -3,5 +3,5 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_notification::init())
         .run(tauri::generate_context!())
-        .expect("error while running Studentify");
+        .expect("error while running Aminofy");
 }

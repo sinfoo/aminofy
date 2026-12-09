@@ -76,7 +76,7 @@ export default function App() {
   return (
     <div className={'app' + (settings.collapsed ? ' collapsed' : '')}>
       <aside className="side">
-        <div className="brand"><img src="/logo.png" alt="" /><span>Studentify</span></div>
+        <div className="brand"><img src="/logo.png" alt="" /><span>Aminofy</span></div>
         <button className="side-search" onClick={() => setPalette(true)} aria-label="Search"><Search size={17} /><span>Search</span><kbd>Ctrl K</kbd></button>
         {NAV.slice(0, 9).flatMap((n, i) => [n.group ? <div key={n.group} className="grp eyebrow">{n.group}</div> : null, item(n, i)])}
         <div className="side-foot col gap-s">
@@ -202,7 +202,7 @@ function ProfileSetup() {
   }
   const w = (k: keyof typeof who) => ({ value: who[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setWho({ ...who, [k]: e.target.value }) })
   return (
-    <Modal open={!st.onboarded} onClose={() => finish(false)} title={step === 0 ? 'Welcome to Studentify' : 'How you study'}>
+    <Modal open={!st.onboarded} onClose={() => finish(false)} title={step === 0 ? 'Welcome to Aminofy' : 'How you study'}>
       <div className="form">
         <div className="eyebrow acc">Step {step + 1} of 2</div>
         {step === 0 ? (

@@ -34,7 +34,7 @@ export default function Stats() {
   const maxWeek = Math.max(60, ...bySubject.map(x => x.week))
   const got = ACHIEVEMENTS.filter(a => a.test(t)).length
 
-  const csv = () => download(`studentify-sessions-${today}.csv`, ['date,start,minutes,subject,task,rating,distractions',
+  const csv = () => download(`aminofy-sessions-${today}.csv`, ['date,start,minutes,subject,task,rating,distractions',
     ...sessions.map(s => [dateKey(s.start), new Date(s.start).toTimeString().slice(0, 5), s.minutes, subjects.find(x => x.id === s.subjectId)?.name ?? '', tasks.find(x => x.id === s.taskId)?.title ?? '', s.rating ?? '', s.distractions ?? 0].map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n'), 'text/csv')
 
   const tile = (label: string, value: string, note: string) => (

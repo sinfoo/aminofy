@@ -1,4 +1,4 @@
-# Studentify: features and flow
+# Aminofy: features and flow
 
 ## How a day flows
 

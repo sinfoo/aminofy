@@ -65,6 +65,9 @@ const defaults = {
   view: 'home' as View,
 }
 
+// The app was called Studentify before 0.3: carry saved data over to the new key once.
+if (!localStorage.getItem('aminofy') && localStorage.getItem('studentify')) localStorage.setItem('aminofy', localStorage.getItem('studentify')!)
+
 let toastTimer = 0
 
 export const useStore = create<State>()(
@@ -105,7 +108,7 @@ export const useStore = create<State>()(
       importData: json => {
         // Trust boundary: a backup file. Accept only known keys with the right shape.
         const raw = JSON.parse(json)
-        if (!raw || typeof raw !== 'object' || raw.app !== 'studentify') throw new Error('Not a Studentify backup file')
+        if (!raw || typeof raw !== 'object' || !['aminofy', 'studentify'].includes(raw.app)) throw new Error('Not an Aminofy backup file')
         const next: Partial<State> = {}
         for (const c of COLLS) if (Array.isArray(raw[c])) (next as Record<string, unknown>)[c] = raw[c].filter((x: unknown) => x && typeof (x as { id?: unknown }).id === 'string')
         if (raw.settings && typeof raw.settings === 'object') next.settings = { ...defaults.settings, ...raw.settings, onboarded: true }
@@ -115,7 +118,7 @@ export const useStore = create<State>()(
       reset: () => set({ ...emptyData(), ...defaults, settings: { ...defaults.settings, onboarded: false } }),
     }),
     {
-      name: 'studentify',
+      name: 'aminofy',
       version: 1,
       // New settings fields must get their defaults for people upgrading from an older build.
       merge: (saved, current) => {
@@ -136,7 +139,7 @@ export const useStore = create<State>()(
 
 export const exportJson = () => {
   const s = useStore.getState()
-  const out: Record<string, unknown> = { app: 'studentify', version: 1, exportedAt: new Date().toISOString(), settings: s.settings }
+  const out: Record<string, unknown> = { app: 'aminofy', version: 1, exportedAt: new Date().toISOString(), settings: s.settings }
   for (const c of COLLS) out[c] = s[c]
   return JSON.stringify(out, null, 2)
 }
