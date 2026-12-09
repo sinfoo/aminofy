@@ -1,13 +1,13 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { addDays, dateKey, nextRepeat, uid, weekStart, type Ambient } from './lib'
-import type { Alarm, Card, Ev, Grade, Habit, ID, Journal, Note, Objective, Phase, Session, Subject, Task } from './types'
+import type { Alarm, Card, Ev, Grade, Habit, ID, Journal, Note, Objective, Phase, Session, Subject, Task, WeeklyReview } from './types'
 
-export type View = 'home' | 'timetable' | 'tasks' | 'objectives' | 'focus' | 'habits' | 'study' | 'stats' | 'settings'
+export type View = 'home' | 'timetable' | 'tasks' | 'objectives' | 'focus' | 'habits' | 'study' | 'stats' | 'review' | 'settings'
 
 export interface Data {
   subjects: Subject[]; tasks: Task[]; objectives: Objective[]; events: Ev[]; sessions: Session[]
-  alarms: Alarm[]; habits: Habit[]; notes: Note[]; cards: Card[]; grades: Grade[]; journal: Journal[]
+  alarms: Alarm[]; habits: Habit[]; notes: Note[]; cards: Card[]; grades: Grade[]; journal: Journal[]; weeklyReviews: WeeklyReview[]
 }
 export type Coll = keyof Data
 type Item<C extends Coll> = Data[C][number]
@@ -17,6 +17,8 @@ export interface Settings {
   presetId: string; custom: { focus: number; short: number; long: number }; rounds: number
   autoStart: boolean; sound: boolean; notify: boolean; collapsed: boolean; onboarded: boolean
   dayStart: number; dayEnd: number
+  // profile
+  age: number | null; school: string; level: string; field: string; studyTime: string; joined: string
 }
 export interface TimerState {
   phase: Phase; running: boolean; endAt: number | null; remainingMs: number; totalMs: number
@@ -34,6 +36,7 @@ interface State extends Data {
   toast: { msg: string; undo?: () => void } | null
   rateId: ID | null
   quickAdd: boolean
+  fullscreen: boolean
   go: (v: View) => void
   set: (p: Partial<Settings>) => void
   add: <C extends Coll>(c: C, item: Omit<Item<C>, 'id'> & { id?: ID }) => ID
@@ -46,14 +49,15 @@ interface State extends Data {
   reset: () => void
 }
 
-export const emptyData = (): Data => ({ subjects: [], tasks: [], objectives: [], events: [], sessions: [], alarms: [], habits: [], notes: [], cards: [], grades: [], journal: [] })
+export const emptyData = (): Data => ({ subjects: [], tasks: [], objectives: [], events: [], sessions: [], alarms: [], habits: [], notes: [], cards: [], grades: [], journal: [], weeklyReviews: [] })
 const COLLS = Object.keys(emptyData()) as Coll[]
 
 const defaults = {
   settings: {
-    name: '', theme: 'auto', accent: '#6A4CF0', dailyGoalMin: 120, presetId: 'classic',
+    name: '', theme: 'auto', accent: '#5B46C9', dailyGoalMin: 120, presetId: 'classic',
     custom: { focus: 30, short: 5, long: 15 }, rounds: 4, autoStart: false, sound: true, notify: true,
     collapsed: false, onboarded: false, dayStart: 7, dayEnd: 23,
+    age: null, school: '', level: '', field: '', studyTime: '', joined: '',
   } as Settings,
   timer: { phase: 'focus', running: false, endAt: null, remainingMs: 25 * 60000, totalMs: 25 * 60000, startedAt: null, elapsedMs: 0, round: 1, distractions: 0 } as TimerState,
   stopwatch: { running: false, startAt: 0, elapsedMs: 0, laps: [] as number[] },
@@ -68,7 +72,7 @@ export const useStore = create<State>()(
     (set, get) => ({
       ...emptyData(),
       ...defaults,
-      ambient: 'off', ambientVol: 0.4, toast: null, rateId: null, quickAdd: false,
+      ambient: 'off', ambientVol: 0.4, toast: null, rateId: null, quickAdd: false, fullscreen: false,
       go: view => set({ view }),
       set: p => set(s => ({ settings: { ...s.settings, ...p } })),
       add: (c, item) => {
@@ -87,9 +91,11 @@ export const useStore = create<State>()(
         const t = get().tasks.find(x => x.id === id)
         if (!t) return
         const done = t.status !== 'done'
+        const before = get().tasks
         get().update('tasks', id, { status: done ? 'done' : 'todo', doneAt: done ? Date.now() : undefined })
         if (done && t.repeat !== 'none')
           get().add('tasks', { ...t, id: undefined, status: 'todo', doneAt: undefined, pomos: 0, due: nextRepeat(t.due, t.repeat), subtasks: t.subtasks.map(s => ({ ...s, done: false })), createdAt: Date.now() })
+        if (done) get().say('Done. One less thing to carry.', () => set({ tasks: before }))
       },
       say: (msg, undo) => {
         clearTimeout(toastTimer)
@@ -106,15 +112,22 @@ export const useStore = create<State>()(
         set(next)
       },
       loadSample: () => set(sample()),
-      reset: () => set({ ...emptyData(), ...defaults, settings: { ...defaults.settings, onboarded: true } }),
+      reset: () => set({ ...emptyData(), ...defaults, settings: { ...defaults.settings, onboarded: false } }),
     }),
     {
       name: 'studentify',
       version: 1,
+      // New settings fields must get their defaults for people upgrading from an older build.
+      merge: (saved, current) => {
+        const p = (saved ?? {}) as Partial<State>
+        const settings = { ...current.settings, ...p.settings }
+        if (settings.accent === '#6A4CF0') settings.accent = defaults.settings.accent
+        return { ...current, ...p, settings, weeklyReviews: p.weeklyReviews ?? [] }
+      },
       // ponytail: whole state as one localStorage JSON blob (fine to ~5 MB, years of sessions).
       // Move to tauri-plugin-sql / SQLite if attachments or sync ever arrive.
       partialize: s => {
-        const { ambient, ambientVol, toast, rateId, quickAdd, ...keep } = s
+        const { ambient, ambientVol, toast, rateId, quickAdd, fullscreen, ...keep } = s
         return keep
       },
     },
@@ -131,7 +144,7 @@ export const exportJson = () => {
 function sample(): Partial<State> {
   const today = dateKey(), mon = weekStart(today)
   const sub = (name: string, color: string, weeklyTargetH: number): Subject => ({ id: uid(), name, color, weeklyTargetH })
-  const [math, phys, lit, cs] = [sub('Mathematics', '#6A4CF0', 6), sub('Physics', '#0EA5E9', 5), sub('Literature', '#EC4899', 3), sub('Computer Science', '#2BB673', 4)]
+  const [math, phys, lit, cs] = [sub('Mathematics', '#2068E0', 6), sub('Physics', '#E0431B', 5), sub('Literature', '#D42A8C', 3), sub('Computer Science', '#0B8A63', 4)]
   const task = (title: string, s: Subject, priority: 1 | 2 | 3, dueIn: number, est: number, subtasks: string[] = []): Task => ({
     id: uid(), title, subjectId: s.id, priority, due: addDays(today, dueIn), est, pomos: 0, status: 'todo',
     subtasks: subtasks.map(t => ({ id: uid(), title: t, done: false })), notes: '', repeat: 'none', createdAt: Date.now(),

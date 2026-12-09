@@ -1,33 +1,42 @@
 import { useEffect, useMemo, useState } from 'react'
-import { BookOpen, CalendarDays, ChartColumn, Flame, House, ListChecks, Moon, PanelLeft, Pause, Play, Plus, Repeat, Search, Settings as Cog, Sun, Target, Timer } from 'lucide-react'
+import { BookOpen, CalendarDays, ChartColumn, Flag, Flame, House, ListChecks, Moon, PanelLeft, Pause, PenLine, Play, Plus, Repeat, Search, SlidersHorizontal, Sun, Timer } from 'lucide-react'
 import { addQuick, useTotals } from './derive'
 import { tick, timerToggle, timerView } from './engine'
-import { clock } from './lib'
+import { LEVELS, STUDY_TIMES, SUBJECT_COLORS, clock, dateKey, dur } from './lib'
 import { useStore, type View } from './store'
-import { Bar, Modal, formData, useNow } from './ui'
+import { Bar, Field, Modal, formData, useNow } from './ui'
 import Dashboard from './views/Dashboard'
-import Focus from './views/Focus'
+import Focus, { FocusFull } from './views/Focus'
 import Habits from './views/Habits'
 import Objectives from './views/Objectives'
+import Review from './views/Review'
 import SettingsView from './views/Settings'
 import Stats from './views/Stats'
 import Study from './views/Study'
 import Tasks from './views/Tasks'
 import Timetable from './views/Timetable'
 
-const NAV: [View, string, typeof House][] = [
-  ['home', 'Today', House], ['timetable', 'Timetable', CalendarDays], ['tasks', 'Tasks', ListChecks],
-  ['objectives', 'Objectives', Target], ['focus', 'Focus', Timer], ['habits', 'Habits', Repeat],
-  ['study', 'Study tools', BookOpen], ['stats', 'Progress', ChartColumn], ['settings', 'Settings', Cog],
+type Nav = { id: View; label: string; icon: typeof House; sub: string; group?: string }
+export const NAV: Nav[] = [
+  { id: 'home', label: 'Today', icon: House, sub: '' },
+  { id: 'timetable', label: 'Timetable', icon: CalendarDays, sub: 'Your week at a glance', group: 'Plan' },
+  { id: 'tasks', label: 'Tasks', icon: ListChecks, sub: 'One thing at a time' },
+  { id: 'objectives', label: 'Goals', icon: Flag, sub: 'What you are working toward' },
+  { id: 'focus', label: 'Focus', icon: Timer, sub: 'Quiet time for deep work', group: 'Study' },
+  { id: 'study', label: 'Library', icon: BookOpen, sub: 'Flashcards, notes, grades and study methods' },
+  { id: 'habits', label: 'Habits', icon: Repeat, sub: 'Small things, every day' },
+  { id: 'stats', label: 'Progress', icon: ChartColumn, sub: 'Look how far you have come', group: 'Reflect' },
+  { id: 'review', label: 'Review', icon: PenLine, sub: 'Pause, look back, plan ahead' },
+  { id: 'settings', label: 'Settings', icon: SlidersHorizontal, sub: 'Make it yours' },
 ]
-const VIEWS: Record<View, () => React.JSX.Element> = { home: Dashboard, timetable: Timetable, tasks: Tasks, objectives: Objectives, focus: Focus, habits: Habits, study: Study, stats: Stats, settings: SettingsView }
+const VIEWS: Record<View, () => React.JSX.Element> = { home: Dashboard, timetable: Timetable, tasks: Tasks, objectives: Objectives, focus: Focus, habits: Habits, study: Study, stats: Stats, review: Review, settings: SettingsView }
 
 const typing = (e: KeyboardEvent) => /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement).tagName) || (e.target as HTMLElement).isContentEditable
 
 export default function App() {
   const view = useStore(s => s.view), go = useStore(s => s.go)
   const settings = useStore(s => s.settings), set = useStore(s => s.set)
-  const toast = useStore(s => s.toast), quickAdd = useStore(s => s.quickAdd)
+  const toast = useStore(s => s.toast), quickAdd = useStore(s => s.quickAdd), fullscreen = useStore(s => s.fullscreen)
   const [palette, setPalette] = useState(false)
   const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const dark = settings.theme === 'dark' || (settings.theme === 'auto' && sysDark)
@@ -42,14 +51,15 @@ export default function App() {
   }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
-    document.documentElement.style.setProperty('--brand', settings.accent)
+    document.documentElement.style.setProperty('--acc', settings.accent)
   }, [dark, settings.accent])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey
       if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p) }
       else if (mod && e.key.toLowerCase() === 'n') { e.preventDefault(); useStore.setState({ quickAdd: true }) }
-      else if (mod && e.key >= '1' && e.key <= '9') { e.preventDefault(); go(NAV[+e.key - 1][0]) }
+      else if (mod && e.key >= '1' && e.key <= '9') { e.preventDefault(); go(NAV[+e.key - 1].id) }
+      else if (mod && (e.key === '0' || e.key === ',')) { e.preventDefault(); go('settings') }
       else if (e.key === ' ' && !typing(e) && !document.querySelector('dialog[open]') && (e.target as HTMLElement).tagName !== 'BUTTON') { e.preventDefault(); timerToggle() }
     }
     window.addEventListener('keydown', onKey)
@@ -57,39 +67,45 @@ export default function App() {
   }, [go])
 
   const Page = VIEWS[view]
+  const cur = NAV.find(n => n.id === view)!
+  const item = (n: Nav, i: number) => (
+    <button key={n.id} className={'nav' + (view === n.id ? ' on' : '')} onClick={() => go(n.id)} title={`${n.label} (Ctrl+${i < 9 ? i + 1 : 0})`} aria-current={view === n.id ? 'page' : undefined}>
+      <n.icon size={18} /><span>{n.label}</span>
+    </button>
+  )
   return (
     <div className={'app' + (settings.collapsed ? ' collapsed' : '')}>
       <aside className="side">
-        <div className="brand"><img src="/logo.png" alt="" /><b>Studentify</b></div>
-        {NAV.map(([id, label, Icon], i) => (
-          <button key={id} className={'nav' + (view === id ? ' on' : '')} onClick={() => go(id)} title={`${label} (Ctrl+${i + 1})`} aria-current={view === id ? 'page' : undefined}>
-            <Icon size={19} /><span>{label}</span>
-          </button>
-        ))}
+        <div className="brand"><img src="/logo.png" alt="" /><span>Studentify</span></div>
+        <button className="side-search" onClick={() => setPalette(true)} aria-label="Search"><Search size={17} /><span>Search</span><kbd>Ctrl K</kbd></button>
+        {NAV.slice(0, 9).flatMap((n, i) => [n.group ? <div key={n.group} className="grp eyebrow">{n.group}</div> : null, item(n, i)])}
         <div className="side-foot col gap-s">
-          <div className="lvl row between small"><b>Level {totals.lvl}</b><span>{totals.into} / {totals.need} XP</span></div>
-          <Bar value={totals.into / totals.need} />
+          <div className="row between small"><b className="xb">Level {totals.lvl}</b><span className="muted">{totals.into} / {totals.need} XP</span></div>
+          <Bar value={totals.into / totals.need} h={4} />
         </div>
+        {item(NAV[9], 9)}
       </aside>
 
       <div className="main">
         <header className="top">
-          <button className="icon-btn" onClick={() => set({ collapsed: !settings.collapsed })} aria-label="Toggle sidebar"><PanelLeft size={19} /></button>
-          <h1>{NAV.find(n => n[0] === view)![1]}</h1>
-          <span className="muted small">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+          <button className="icon-btn" onClick={() => set({ collapsed: !settings.collapsed })} aria-label="Toggle sidebar"><PanelLeft size={18} /></button>
+          <div>
+            <h1>{cur.label}</h1>
+            <div className="sub">{cur.sub || new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          </div>
           <span className="grow" />
-          <button className="search" onClick={() => setPalette(true)}><Search size={16} />Search or jump to<kbd>Ctrl K</kbd></button>
           <TimerPill />
-          <span className="pill gold" title={`${totals.streak}-day study streak`}><Flame size={16} /><span className="num">{totals.streak}</span></span>
-          <button className="btn primary" onClick={() => useStore.setState({ quickAdd: true })} title="New task (Ctrl+N)"><Plus size={17} />New task</button>
+          <button className="pill" onClick={() => go('stats')} title={`${totals.streak}-day study streak`}><Flame size={16} className="flame" />{totals.streak}</button>
+          <button className="btn primary" onClick={() => useStore.setState({ quickAdd: true })} title="New task (Ctrl+N)"><Plus size={16} />New task</button>
           <button className="icon-btn" onClick={() => set({ theme: dark ? 'light' : 'dark' })} aria-label="Switch theme">{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
         </header>
-        <main className="page"><Page /></main>
+        <main className="page" key={view}><Page /></main>
       </div>
 
+      {fullscreen && <FocusFull />}
       <Palette open={palette} onClose={() => setPalette(false)} />
       <QuickAdd open={quickAdd} onClose={() => useStore.setState({ quickAdd: false })} />
-      <Onboarding />
+      <ProfileSetup />
       {toast && (
         <div className="toast" role="status">
           {toast.msg}
@@ -101,13 +117,13 @@ export default function App() {
 }
 
 function TimerPill() {
-  const t = useStore(s => s.timer), go = useStore(s => s.go)
+  const t = useStore(s => s.timer)
   const now = useNow(500)
   const v = timerView(t, now)
   return (
     <span className={'pill' + (t.running ? ' live' : '')}>
       <button onClick={timerToggle} aria-label={t.running ? 'Pause timer' : 'Start timer'} style={{ display: 'grid' }}>{t.running ? <Pause size={15} /> : <Play size={15} />}</button>
-      <button className="num" onClick={() => go('focus')} title="Open Focus (Space starts and pauses)">{clock(v.ms)}</button>
+      <button onClick={() => useStore.setState({ fullscreen: true })} title="Open full-screen focus" style={{ fontWeight: 800 }}>{clock(v.ms)}</button>
     </span>
   )
 }
@@ -117,11 +133,11 @@ function QuickAdd({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Modal open={open} onClose={onClose} title="New task">
       <form onSubmit={e => { const f = formData(e); if (addQuick(f.text)) { say('Task added'); onClose() } }}>
-        <input name="text" className="input" autoFocus placeholder="Read chapter 4 #physics !high @fri ~2" required />
+        <input name="text" className="input" style={{ height: 42 }} autoFocus placeholder="Read chapter 4 #physics !high @fri ~2" required />
         <p className="small muted">
-          Shortcuts: <b>#subject</b>, <b>!high</b> / <b>!low</b>, <b>@today</b> / <b>@tomorrow</b> / <b>@fri</b> / <b>@2027-01-15</b>, <b>~3</b> rounds, <b>*daily</b> / <b>*weekly</b>.
+          Shortcuts: <b>#subject</b>, <b>!high</b> or <b>!low</b>, <b>@today</b>, <b>@tomorrow</b>, <b>@fri</b>, <b>@2027-01-15</b>, <b>~3</b> rounds, <b>*daily</b> or <b>*weekly</b>.
         </p>
-        <footer><button type="button" className="btn ghost" onClick={onClose}>Cancel</button><button className="btn primary">Add task</button></footer>
+        <footer><button type="button" className="btn" onClick={onClose}>Cancel</button><button className="btn primary">Add task</button></footer>
       </form>
     </Modal>
   )
@@ -134,8 +150,9 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
   useEffect(() => { if (open) { setQ(''); setSel(0) } }, [open])
   const items = useMemo(() => {
     const all: { label: string; hint: string; run: () => void }[] = [
-      ...NAV.map(([id, label], i) => ({ label: `Go to ${label}`, hint: `Ctrl ${i + 1}`, run: () => go(id) })),
+      ...NAV.map((n, i) => ({ label: `Go to ${n.label}`, hint: `Ctrl ${i < 9 ? i + 1 : 0}`, run: () => go(n.id) })),
       { label: 'Start or pause the focus timer', hint: 'Space', run: timerToggle },
+      { label: 'Open full-screen focus', hint: '', run: () => useStore.setState({ fullscreen: true }) },
       { label: 'Switch between light and dark', hint: '', run: () => set({ theme: theme === 'dark' ? 'light' : 'dark' }) },
       ...tasks.filter(t => t.status !== 'done').map(t => ({ label: t.title, hint: 'Task', run: () => go('tasks') })),
     ]
@@ -148,7 +165,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
     <dialog className="modal palette" ref={d => { if (d && open && !d.open) d.showModal(); if (d && !open && d.open) d.close() }} onClose={onClose} onMouseDown={e => e.target === e.currentTarget && onClose()}>
       {open && (
         <>
-          <input autoFocus value={q} placeholder="Type a page, a task, or a new task to add" aria-label="Command"
+          <input autoFocus value={q} placeholder="Search pages and tasks, or type a new task" aria-label="Command"
             onChange={e => { setQ(e.target.value); setSel(0) }}
             onKeyDown={e => {
               if (e.key === 'ArrowDown') { e.preventDefault(); setSel(s => Math.min(items.length - 1, s + 1)) }
@@ -158,7 +175,7 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
           <ul>
             {items.map((it, i) => (
               <li key={i} className={i === sel ? 'on' : ''} onMouseEnter={() => setSel(i)} onClick={() => run(i)}>
-                <span className="grow truncate">{it.label}</span>{it.hint && <span className="kbd" style={{ marginLeft: 0 }}>{it.hint}</span>}
+                <span className="grow truncate">{it.label}</span>{it.hint && <span className="kbd">{it.hint}</span>}
               </li>
             ))}
           </ul>
@@ -168,19 +185,57 @@ function Palette({ open, onClose }: { open: boolean; onClose: () => void }) {
   )
 }
 
-function Onboarding() {
-  const onboarded = useStore(s => s.settings.onboarded), set = useStore(s => s.set), loadSample = useStore(s => s.loadSample)
-  const [name, setName] = useState('')
-  const done = (sample: boolean) => { if (sample) loadSample(); set({ name: name.trim(), onboarded: true }) }
+/** First-run profile setup: who you are, then how you study. */
+function ProfileSetup() {
+  const st = useStore(s => s.settings), set = useStore(s => s.set), say = useStore(s => s.say)
+  const [step, setStep] = useState(0), [goal, setGoal] = useState(120), [time, setTime] = useState('')
+  const [who, setWho] = useState({ name: '', age: '', school: '', level: '', field: '' })
+  const [subjects, setSubjects] = useState('')
+  const finish = (sample: boolean) => {
+    const s = useStore.getState()
+    if (sample) s.loadSample()
+    else subjects.split(',').map(x => x.trim()).filter(Boolean).slice(0, 12).forEach((name, i) => s.add('subjects', { name: name.slice(0, 40), color: SUBJECT_COLORS[i % SUBJECT_COLORS.length], weeklyTargetH: 0 }))
+    const age = Math.round(+who.age)
+    set({ name: who.name.trim(), age: age >= 5 && age <= 99 ? age : null, school: who.school.trim(), level: who.level, field: who.field.trim(), studyTime: time, dailyGoalMin: goal, joined: dateKey(), onboarded: true })
+    setStep(0)
+    say(who.name.trim() ? `Welcome, ${who.name.trim()}. Your profile is set.` : 'Your profile is set.')
+  }
+  const w = (k: keyof typeof who) => ({ value: who[k], onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setWho({ ...who, [k]: e.target.value }) })
   return (
-    <Modal open={!onboarded} onClose={() => done(false)} title="Welcome to Studentify">
+    <Modal open={!st.onboarded} onClose={() => finish(false)} title={step === 0 ? 'Welcome to Studentify' : 'How you study'}>
       <div className="form">
-        <p className="muted">Your timetable, tasks, objectives and focus timers in one place. Everything stays on this computer. No account.</p>
-        <label className="field"><span>What should we call you?</span><input className="input" autoFocus value={name} onChange={e => setName(e.target.value)} placeholder="Your first name" /></label>
-        <footer>
-          <button className="btn" onClick={() => done(false)}>Start empty</button>
-          <button className="btn primary" onClick={() => done(true)}>Start with example data</button>
-        </footer>
+        <div className="eyebrow acc">Step {step + 1} of 2</div>
+        {step === 0 ? (
+          <>
+            <p className="ink2">Tell us a little about you. It shapes your overview, and it never leaves this computer.</p>
+            <div className="row">
+              <Field label="First name" grow><input className="input" autoFocus maxLength={40} placeholder="Sam" {...w('name')} /></Field>
+              <label className="field" style={{ width: 96 }}><span>Age</span><input className="input" type="number" min={5} max={99} placeholder="17" {...w('age')} /></label>
+            </div>
+            <Field label="School or university"><input className="input" maxLength={60} placeholder="Lincoln High School" {...w('school')} /></Field>
+            <div className="row">
+              <Field label="Level" grow><select className="input" {...w('level')}><option value="">Choose one</option>{LEVELS.map(l => <option key={l}>{l}</option>)}</select></Field>
+              <Field label="Field or major" grow><input className="input" maxLength={60} placeholder="Sciences" {...w('field')} /></Field>
+            </div>
+            <footer><button className="btn" onClick={() => finish(false)}>Skip for now</button><button className="btn primary" onClick={() => setStep(1)}>Continue</button></footer>
+          </>
+        ) : (
+          <>
+            <Field label="Daily focus goal">
+              <div className="stepper"><button type="button" aria-label="Less" onClick={() => setGoal(g => Math.max(15, g - 15))}>−</button><b>{dur(goal)}</b><button type="button" aria-label="More" onClick={() => setGoal(g => Math.min(900, g + 15))}>+</button></div>
+            </Field>
+            <Field label="When do you study best?">
+              <div className="row wrap gap-s">{STUDY_TIMES.map(t => <button type="button" key={t} className={'chip' + (time === t ? ' on' : '')} aria-pressed={time === t} onClick={() => setTime(time === t ? '' : t)}>{t}</button>)}</div>
+            </Field>
+            <Field label="Your subjects, separated by commas"><input className="input" value={subjects} onChange={e => setSubjects(e.target.value)} placeholder="Mathematics, Physics, Literature" maxLength={400} /></Field>
+            <p className="small muted">You can change all of this later in Settings.</p>
+            <footer>
+              <button className="btn" style={{ marginRight: 'auto' }} onClick={() => setStep(0)}>Back</button>
+              <button className="btn" onClick={() => finish(true)}>Start with example data</button>
+              <button className="btn primary" onClick={() => finish(false)}>Start</button>
+            </footer>
+          </>
+        )}
       </div>
     </Modal>
   )

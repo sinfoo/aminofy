@@ -142,8 +142,10 @@ export const PRESETS: Preset[] = [
   { id: 'flow', name: 'Flowtime', focus: 0, short: 5, long: 15, hint: 'No countdown. Stop when focus fades; break is a fifth of the time you worked.' },
   { id: 'custom', name: 'Custom', focus: 30, short: 5, long: 15, hint: 'Your own lengths.' },
 ]
-export const SUBJECT_COLORS = ['#6A4CF0', '#F5B423', '#2BB673', '#E5484D', '#0EA5E9', '#EC4899', '#F97316', '#14B8A6', '#8B5CF6', '#64748B']
-export const ACCENTS = ['#6A4CF0', '#0EA5E9', '#2BB673', '#EC4899', '#F97316', '#E5484D']
+export const SUBJECT_COLORS = ['#2068E0', '#E0431B', '#0B8A63', '#D42A8C', '#B86E00', '#6B4FD8', '#0E7F9A', '#5B6470']
+export const ACCENTS = ['#5B46C9', '#1F6FE0', '#0B8A63', '#D9480F', '#C2257E', '#15161A']
+export const LEVELS = ['Middle school', 'High school', 'University', 'Graduate school', 'Self-taught'] as const
+export const STUDY_TIMES = ['Morning', 'Afternoon', 'Evening', 'Night'] as const
 export const AMBIENT = ['off', 'brown', 'pink', 'white', 'rain'] as const
 export type Ambient = (typeof AMBIENT)[number]
 
@@ -202,7 +204,7 @@ export const ACHIEVEMENTS: { name: string; hint: string; test: (t: Totals) => bo
   { name: 'Unbroken month', hint: 'Keep a 30-day streak', test: t => t.streak >= 30 },
   { name: 'Ten done', hint: 'Complete 10 tasks', test: t => t.tasksDone >= 10 },
   { name: 'Hundred done', hint: 'Complete 100 tasks', test: t => t.tasksDone >= 100 },
-  { name: 'Objective reached', hint: 'Complete an objective', test: t => t.objectivesDone >= 1 },
+  { name: 'Goal reached', hint: 'Reach a goal', test: t => t.objectivesDone >= 1 },
   { name: 'Early bird', hint: 'Start a session before 8:00', test: t => t.early },
   { name: 'Night owl', hint: 'Start a session after 22:00', test: t => t.late },
   { name: 'Card shark', hint: 'Have 25 flashcards', test: t => t.cards >= 25 },

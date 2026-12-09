@@ -15,7 +15,7 @@ export interface Objective {
 }
 export interface Ev {
   id: ID; title: string; subjectId?: ID; date: string; start: string; end: string
-  repeat: 'none' | 'weekly'; kind: 'class' | 'study' | 'exam' | 'other'; location: string
+  repeat: 'none' | 'weekly'; kind: 'class' | 'study' | 'exam' | 'other'; location: string; taskId?: ID; planned?: boolean
 }
 export interface Session { id: ID; start: number; minutes: number; subjectId?: ID; taskId?: ID; rating?: number; mode: string; distractions: number }
 export interface Alarm { id: ID; time: string; label: string; days: number[]; on: boolean; lastFired?: string }
@@ -23,6 +23,7 @@ export interface Habit { id: ID; name: string; log: string[] }
 export interface Note { id: ID; title: string; body: string; subjectId?: ID; updatedAt: number }
 export interface Card { id: ID; deck: string; front: string; back: string; box: number; due: string }
 export interface Grade { id: ID; name: string; subjectId?: ID; score: number; max: number; weight: number }
+export interface WeeklyReview { id: ID; well: string; block: string; change: string; picks: ID[] }
 export interface Journal { id: ID; wins: string; improve: string; mood: number }
 
 export type Phase = 'focus' | 'short' | 'long'

@@ -1,7 +1,7 @@
 import { useRef } from 'react'
-import { Download, Plus, Trash2, Upload } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { chime, notify } from '../engine'
-import { ACCENTS, SUBJECT_COLORS, dateKey } from '../lib'
+import { ACCENTS, LEVELS, STUDY_TIMES, SUBJECT_COLORS, dateKey, dur } from '../lib'
 import { exportJson, useStore, type Settings as S } from '../store'
 import { Field, Seg, formData } from '../ui'
 import { download } from './Stats'
@@ -10,7 +10,7 @@ const Toggle = ({ k, label, hint }: { k: 'autoStart' | 'sound' | 'notify'; label
   const v = useStore(s => s.settings[k]), set = useStore(s => s.set)
   return (
     <div className="row">
-      <div className="grow"><b>{label}</b><div className="small muted">{hint}</div></div>
+      <div className="grow"><div className="b">{label}</div><div className="small muted">{hint}</div></div>
       <button className={'switch' + (v ? ' on' : '')} role="switch" aria-checked={v} aria-label={label} onClick={() => set({ [k]: !v } as Partial<S>)} />
     </div>
   )
@@ -30,19 +30,36 @@ export default function Settings() {
   }
 
   return (
-    <div className="grid g2" style={{ alignItems: 'start' }}>
+    <div className="grid fit" style={{ alignItems: 'start' }}>
       <div className="col gap-l">
         <div className="card col">
-          <h3>You</h3>
-          <Field label="Name"><input className="input" value={st.name} maxLength={40} onChange={e => set({ name: e.target.value })} /></Field>
-          <Field label="Daily focus goal (minutes)"><input className="input" type="number" min={10} max={900} step={5} value={st.dailyGoalMin} onChange={e => set({ dailyGoalMin: clamp(e.target.value, 10, 900) })} /></Field>
+          <div className="row" style={{ gap: 14 }}>
+            <div className="avatar lg">{(st.name.trim()[0] ?? 'S').toUpperCase()}</div>
+            <div><h3>You</h3><p className="small muted">Your profile shapes the Today overview. It stays on this computer.</p></div>
+          </div>
+          <div className="row">
+            <Field label="First name" grow><input className="input" value={st.name} maxLength={40} onChange={e => set({ name: e.target.value })} /></Field>
+            <label className="field" style={{ width: 90 }}><span>Age</span><input className="input" type="number" min={5} max={99} value={st.age ?? ''} onChange={e => { const n = Math.round(+e.target.value); set({ age: n >= 5 && n <= 99 ? n : null }) }} /></label>
+          </div>
+          <Field label="School or university"><input className="input" value={st.school} maxLength={60} onChange={e => set({ school: e.target.value })} /></Field>
+          <div className="row">
+            <Field label="Level" grow><select className="input" value={st.level} onChange={e => set({ level: e.target.value })}><option value="">Not set</option>{LEVELS.map(l => <option key={l}>{l}</option>)}</select></Field>
+            <Field label="Field or major" grow><input className="input" value={st.field} maxLength={60} onChange={e => set({ field: e.target.value })} /></Field>
+          </div>
+          <Field label="When do you study best?">
+            <div className="row wrap gap-s">{STUDY_TIMES.map(t => <button key={t} className={'chip' + (st.studyTime === t ? ' on' : '')} aria-pressed={st.studyTime === t} onClick={() => set({ studyTime: st.studyTime === t ? '' : t })}>{t}</button>)}</div>
+          </Field>
+          <div className="row between">
+            <span className="b">Daily focus goal</span>
+            <div className="stepper"><button aria-label="15 minutes less" onClick={() => set({ dailyGoalMin: Math.max(15, st.dailyGoalMin - 15) })}>−</button><b>{dur(st.dailyGoalMin)}</b><button aria-label="15 minutes more" onClick={() => set({ dailyGoalMin: Math.min(900, st.dailyGoalMin + 15) })}>+</button></div>
+          </div>
         </div>
 
         <div className="card col">
           <h3>Appearance</h3>
-          <div className="row between"><b>Theme</b><Seg options={[['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const} value={st.theme} onChange={theme => set({ theme })} label="Theme" /></div>
-          <div className="row between"><b>Accent colour</b>
-            <div className="row gap-s">{ACCENTS.map(c => <button key={c} className={'swatch' + (st.accent === c ? ' on' : '')} style={{ background: c }} aria-label={`Accent ${c}`} aria-pressed={st.accent === c} onClick={() => set({ accent: c })} />)}</div>
+          <div className="row between"><span className="b">Theme</span><Seg options={[['auto', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const} value={st.theme} onChange={theme => set({ theme })} label="Theme" /></div>
+          <div className="row between"><span className="b">Accent colour</span>
+            <div className="row" style={{ gap: 12 }}>{ACCENTS.map(c => <button key={c} className={'swatch' + (st.accent.toUpperCase() === c ? ' on' : '')} style={{ background: c }} aria-label={`Accent ${c}`} aria-pressed={st.accent.toUpperCase() === c} onClick={() => set({ accent: c })} />)}</div>
           </div>
           <div className="row">
             <Field label="Timetable starts at (hour)" grow><input className="input" type="number" min={0} max={12} value={st.dayStart} onChange={e => set({ dayStart: clamp(e.target.value, 0, 12) })} /></Field>
@@ -52,10 +69,10 @@ export default function Settings() {
 
         <div className="card col">
           <h3>Timer</h3>
-          <Field label="Focus rounds before a long break"><input className="input" type="number" min={2} max={8} value={st.rounds} onChange={e => set({ rounds: clamp(e.target.value, 2, 8) })} /></Field>
+          <div className="row between"><span className="b">Rounds before a long break</span><input className="input" style={{ width: 80 }} type="number" min={2} max={8} value={st.rounds} aria-label="Rounds before a long break" onChange={e => set({ rounds: clamp(e.target.value, 2, 8) })} /></div>
           <Toggle k="autoStart" label="Start the next phase automatically" hint="Breaks and focus rounds follow each other without a click." />
           <Toggle k="sound" label="Chime" hint="Play a sound when a round, countdown or alarm ends." />
-          <Toggle k="notify" label="Windows notifications" hint="Rounds, alarms, and events starting in 10 minutes." />
+          <Toggle k="notify" label="Notifications" hint="Rounds, alarms, and timetable entries starting in 10 minutes." />
           <div className="row"><button className="btn sm" onClick={() => chime()}>Test chime</button><button className="btn sm" onClick={() => notify('Studentify', 'Notifications are working.')}>Test notification</button></div>
         </div>
       </div>
@@ -63,40 +80,40 @@ export default function Settings() {
       <div className="col gap-l">
         <div className="card col">
           <h3>Subjects</h3>
-          {subjects.length === 0 && <p className="small muted">Subjects colour your timetable and split your stats. Add the ones you study.</p>}
+          {subjects.length === 0 && <p className="small muted">Subjects colour your timetable and split your progress. Add the ones you study.</p>}
           {subjects.map(s => (
             <div className="row" key={s.id}>
-              <input type="color" value={s.color} onChange={e => update('subjects', s.id, { color: e.target.value })} aria-label={`Colour for ${s.name}`} style={{ width: 34, height: 34, border: 0, background: 'none', padding: 0 }} />
+              <input type="color" value={s.color} onChange={e => update('subjects', s.id, { color: e.target.value })} aria-label={`Colour for ${s.name}`} style={{ width: 26, height: 28, border: 0, background: 'none', padding: 0, flex: 'none' }} />
               <input className="input grow" value={s.name} maxLength={40} onChange={e => update('subjects', s.id, { name: e.target.value })} aria-label="Subject name" />
-              <input className="input" style={{ width: 78 }} type="number" min={0} max={80} value={s.weeklyTargetH} title="Weekly hours target" aria-label={`Weekly hours target for ${s.name}`} onChange={e => update('subjects', s.id, { weeklyTargetH: clamp(e.target.value, 0, 80) })} />
-              <span className="small muted">h/wk</span>
+              <input className="input" style={{ width: 70 }} type="number" min={0} max={80} value={s.weeklyTargetH} title="Weekly hours target" aria-label={`Weekly hours target for ${s.name}`} onChange={e => update('subjects', s.id, { weeklyTargetH: clamp(e.target.value, 0, 80) })} />
+              <span className="small muted">h a week</span>
               <button className="icon-btn" aria-label={`Delete ${s.name}`} onClick={() => remove('subjects', s.id, 'Subject')}><Trash2 size={15} /></button>
             </div>
           ))}
           <form className="row" onSubmit={e => { const f = formData(e); if (f.name.trim()) { add('subjects', { name: f.name.trim(), color: SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length], weeklyTargetH: 0 }); e.currentTarget.reset() } }}>
             <input className="input" name="name" placeholder="New subject" maxLength={40} aria-label="New subject name" />
-            <button className="btn"><Plus size={16} />Add</button>
+            <button className="btn">Add subject</button>
           </form>
         </div>
 
         <div className="card col">
           <h3>Your data</h3>
-          <p className="small muted">Everything is stored on this computer only. No account, no cloud. Keep a backup file somewhere safe.</p>
+          <p className="ink2">Everything stays on this computer. No account, no cloud. Keep a backup somewhere safe.</p>
           <div className="row wrap">
-            <button className="btn" onClick={() => download(`studentify-backup-${dateKey()}.json`, exportJson(), 'application/json')}><Download size={16} />Export backup</button>
-            <button className="btn" onClick={() => file.current?.click()}><Upload size={16} />Import backup</button>
+            <button className="btn" onClick={() => download(`studentify-backup-${dateKey()}.json`, exportJson(), 'application/json')}>Export backup</button>
+            <button className="btn" onClick={() => file.current?.click()}>Import backup</button>
             <input ref={file} type="file" accept="application/json,.json" hidden onChange={e => { onImport(e.target.files?.[0]); e.target.value = '' }} />
           </div>
           <div className="row wrap">
             <button className="btn" onClick={() => { if (confirm('Replace current data with the example data?')) { useStore.getState().loadSample(); say('Example data loaded') } }}>Load example data</button>
-            <button className="btn danger" onClick={() => { if (confirm('Delete all tasks, events, objectives, focus history and settings? This cannot be undone.')) { useStore.getState().reset(); say('Everything erased') } }}><Trash2 size={15} />Erase everything</button>
+            <button className="btn danger" onClick={() => { if (confirm('Delete all tasks, timetable entries, goals, focus history, profile and settings? This cannot be undone.')) useStore.getState().reset() }}>Erase everything</button>
           </div>
         </div>
 
         <div className="card col">
           <h3>Keyboard</h3>
-          {[['Ctrl K', 'Search and commands'], ['Ctrl N', 'New task'], ['Ctrl 1 – 9', 'Jump to a page'], ['Space', 'Start or pause the focus timer'], ['Esc', 'Close a dialog or leave zen mode']].map(([k, d]) => (
-            <div className="row between" key={k}><span>{d}</span><span className="kbd" style={{ marginLeft: 0 }}>{k}</span></div>
+          {[['Ctrl K', 'Search and commands'], ['Ctrl N', 'New task'], ['Ctrl 1 – 9', 'Jump to a page'], ['Ctrl ,', 'Settings'], ['Space', 'Start or pause the focus timer'], ['Esc', 'Close a dialog or leave full-screen focus']].map(([k, d]) => (
+            <div className="row between" key={k}><span className="ink2">{d}</span><span className="kbd">{k}</span></div>
           ))}
         </div>
       </div>
