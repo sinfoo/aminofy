@@ -33,7 +33,7 @@ All of these are in the app today.
 15. Distraction counter per round
 16. Rate your focus (1 to 5) after each round
 17. Break suggestions that rotate each round
-18. Zen mode: full-screen dial with nothing else on screen
+18. Full-screen focus: the dial with nothing else on screen, opened whenever a round starts from a task
 19. Keep the window on top of other apps
 20. Timer pill in the top bar on every page, with start and pause
 21. Remaining time in the window title

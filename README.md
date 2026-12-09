@@ -22,13 +22,15 @@
 
 | | |
 |---|---|
+| **Today** | Your profile overview and one clear suggestion for what to study right now, with a single button to start. |
 | **Timetable** | Day, week and month views. Weekly classes, one-off events, click a slot to add. *Plan my day* fills free time with study blocks for your open tasks. |
 | **Tasks** | One-line quick add, steps, priorities, due dates, recurring tasks. List, Kanban board and Eisenhower matrix. |
-| **Objectives** | Exams, projects and goals with a deadline countdown, milestones and a study-hour target. |
-| **Focus** | Pomodoro, Deep work, Ultradian, Sprint, Flowtime and custom rhythms. Zen mode, keep-on-top, background noise. |
+| **Goals** | Exams, projects and goals with a deadline countdown, milestones and a study-hour target. |
+| **Focus** | Pomodoro, Deep work, Ultradian, Sprint, Flowtime and custom rhythms. Full-screen focus, keep-on-top, background noise. |
 | **Clock tools** | Stopwatch with laps, countdown, and alarms that repeat on chosen days. |
 | **Habits** | Daily habits with streaks. |
-| **Study tools** | Flashcards with spaced repetition, notes, a weighted grade tracker, and a library of study methods. |
+| **Library** | Flashcards with spaced repetition, notes, a weighted grade tracker, and a library of study methods. |
+| **Review** | A weekly review with subject targets and next week's top three, plus a two-line daily check-in. |
 | **Progress** | Streak, weekly chart, 16-week heatmap, best hour of the day, time per subject, levels and achievements. |
 
 The full list of 100 features and the daily flow is in [docs/FEATURES.md](docs/FEATURES.md).
@@ -38,7 +40,7 @@ The full list of 100 features and the daily flow is in [docs/FEATURES.md](docs/F
   <img src="docs/focus.png" alt="Focus timer" width="49%">
 </p>
 <p align="center">
-  <img src="docs/objectives.png" alt="Objectives and milestones" width="49%">
+  <img src="docs/objectives.png" alt="Goals and milestones" width="49%">
   <img src="docs/progress.png" alt="Progress" width="49%">
 </p>
 <p align="center">
@@ -105,7 +107,7 @@ Past paper 2024 #math !high @fri ~3 *weekly
 | <kbd>Ctrl</kbd> + <kbd>N</kbd> | New task |
 | <kbd>Ctrl</kbd> + <kbd>1</kbd> … <kbd>9</kbd> | Jump to a page |
 | <kbd>Space</kbd> | Start or pause the focus timer |
-| <kbd>Esc</kbd> | Close a dialog, leave zen mode |
+| <kbd>Esc</kbd> | Close a dialog, leave full-screen focus |
 
 ## Under the hood
 
