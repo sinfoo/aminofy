@@ -5,6 +5,7 @@ import { tick, timerToggle, timerView } from './engine'
 import { LEVELS, STUDY_TIMES, SUBJECT_COLORS, clock, dateKey, dur } from './lib'
 import { useStore, type View } from './store'
 import { Bar, Field, Modal, formData, useNow } from './ui'
+import { checkUpdate } from './update'
 import Dashboard from './views/Dashboard'
 import Focus, { FocusFull } from './views/Focus'
 import Habits from './views/Habits'
@@ -41,6 +42,11 @@ export default function App() {
   const [sysDark, setSysDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches)
   const dark = settings.theme === 'dark' || (settings.theme === 'auto' && sysDark)
   const totals = useTotals()
+
+  useEffect(() => {
+    const s = useStore.getState()
+    if (s.settings.autoUpdate) checkUpdate().then(v => v && s.say(`Aminofy ${v} is out. Get it in Settings.`))
+  }, [])
 
   useEffect(() => {
     const i = setInterval(tick, 500)

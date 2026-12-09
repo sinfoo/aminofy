@@ -15,7 +15,7 @@ type Item<C extends Coll> = Data[C][number]
 export interface Settings {
   name: string; theme: 'light' | 'dark' | 'auto'; accent: string; dailyGoalMin: number
   presetId: string; custom: { focus: number; short: number; long: number }; rounds: number
-  autoStart: boolean; sound: boolean; notify: boolean; collapsed: boolean; onboarded: boolean
+  autoStart: boolean; sound: boolean; notify: boolean; autoUpdate: boolean; collapsed: boolean; onboarded: boolean
   dayStart: number; dayEnd: number
   // profile
   age: number | null; school: string; level: string; field: string; studyTime: string; joined: string
@@ -37,6 +37,8 @@ interface State extends Data {
   rateId: ID | null
   quickAdd: boolean
   fullscreen: boolean
+  /** Newer released version, once an update check has found one. */
+  latest: string | null
   go: (v: View) => void
   set: (p: Partial<Settings>) => void
   add: <C extends Coll>(c: C, item: Omit<Item<C>, 'id'> & { id?: ID }) => ID
@@ -55,7 +57,7 @@ const COLLS = Object.keys(emptyData()) as Coll[]
 const defaults = {
   settings: {
     name: '', theme: 'auto', accent: '#5B46C9', dailyGoalMin: 120, presetId: 'classic',
-    custom: { focus: 30, short: 5, long: 15 }, rounds: 4, autoStart: false, sound: true, notify: true,
+    custom: { focus: 30, short: 5, long: 15 }, rounds: 4, autoStart: false, sound: true, notify: true, autoUpdate: true,
     collapsed: false, onboarded: false, dayStart: 7, dayEnd: 23,
     age: null, school: '', level: '', field: '', studyTime: '', joined: '',
   } as Settings,
@@ -75,7 +77,7 @@ export const useStore = create<State>()(
     (set, get) => ({
       ...emptyData(),
       ...defaults,
-      ambient: 'off', ambientVol: 0.4, toast: null, rateId: null, quickAdd: false, fullscreen: false,
+      ambient: 'off', ambientVol: 0.4, toast: null, rateId: null, quickAdd: false, fullscreen: false, latest: null,
       go: view => set({ view }),
       set: p => set(s => ({ settings: { ...s.settings, ...p } })),
       add: (c, item) => {
@@ -130,7 +132,7 @@ export const useStore = create<State>()(
       // ponytail: whole state as one localStorage JSON blob (fine to ~5 MB, years of sessions).
       // Move to tauri-plugin-sql / SQLite if attachments or sync ever arrive.
       partialize: s => {
-        const { ambient, ambientVol, toast, rateId, quickAdd, fullscreen, ...keep } = s
+        const { ambient, ambientVol, toast, rateId, quickAdd, fullscreen, latest, ...keep } = s
         return keep
       },
     },

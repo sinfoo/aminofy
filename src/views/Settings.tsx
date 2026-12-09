@@ -1,12 +1,13 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { Trash2 } from 'lucide-react'
 import { chime, notify } from '../engine'
 import { ACCENTS, LEVELS, STUDY_TIMES, SUBJECT_COLORS, dateKey, dur } from '../lib'
 import { exportJson, useStore, type Settings as S } from '../store'
 import { Field, Seg, formData } from '../ui'
+import { VERSION, checkUpdate, openDownload } from '../update'
 import { download } from './Stats'
 
-const Toggle = ({ k, label, hint }: { k: 'autoStart' | 'sound' | 'notify'; label: string; hint: string }) => {
+const Toggle = ({ k, label, hint }: { k: 'autoStart' | 'sound' | 'notify' | 'autoUpdate'; label: string; hint: string }) => {
   const v = useStore(s => s.settings[k]), set = useStore(s => s.set)
   return (
     <div className="row">
@@ -18,6 +19,7 @@ const Toggle = ({ k, label, hint }: { k: 'autoStart' | 'sound' | 'notify'; label
 const clamp = (v: string, lo: number, hi: number) => Math.min(hi, Math.max(lo, Math.round(+v) || lo))
 
 export default function Settings() {
+  const latest = useStore(s => s.latest), [checking, setChecking] = useState(false)
   const st = useStore(s => s.settings), set = useStore(s => s.set), subjects = useStore(s => s.subjects)
   const add = useStore(s => s.add), update = useStore(s => s.update), remove = useStore(s => s.remove), say = useStore(s => s.say)
   const file = useRef<HTMLInputElement>(null)
@@ -107,6 +109,21 @@ export default function Settings() {
           <div className="row wrap">
             <button className="btn" onClick={() => { if (confirm('Replace current data with the example data?')) { useStore.getState().loadSample(); say('Example data loaded') } }}>Load example data</button>
             <button className="btn danger" onClick={() => { if (confirm('Delete all tasks, timetable entries, goals, focus history, profile and settings? This cannot be undone.')) useStore.getState().reset() }}>Erase everything</button>
+          </div>
+        </div>
+
+        <div className="card col">
+          <h3>Updates</h3>
+          <p className="ink2" role="status">You have Aminofy {VERSION}. {latest ? `Version ${latest} is available.` : ''}</p>
+          <Toggle k="autoUpdate" label="Check when Aminofy starts" hint="Asks GitHub for the newest version. Nothing about you is sent." />
+          <div className="row wrap">
+            <button className="btn" disabled={checking} onClick={async () => {
+              setChecking(true)
+              const v = await checkUpdate()
+              setChecking(false)
+              say(v ? `Aminofy ${v} is available` : v === null ? 'You have the newest version' : 'Could not check. Are you online?')
+            }}>{checking ? 'Checking…' : 'Check for updates'}</button>
+            {latest && <button className="btn primary" onClick={openDownload}>Download {latest}</button>}
           </div>
         </div>
 

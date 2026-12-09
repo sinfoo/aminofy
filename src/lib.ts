@@ -70,6 +70,13 @@ export function parseQuickAdd(text: string, today = dateKey()): QuickAdd {
 }
 
 // ---------- timetable ----------
+/** Is version `a` (x.y.z) newer than `b`? */
+export const newer = (a: string, b: string) => {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number)
+  for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0)
+  return false
+}
+
 export const eventsOn = (events: Ev[], key: string) =>
   events
     .filter(e => e.date === key || (e.repeat === 'weekly' && e.date <= key && parseKey(e.date).getDay() === parseKey(key).getDay()))

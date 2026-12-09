@@ -1,7 +1,7 @@
 // Run: npm test
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { addDays, clock, eventsOn, leitner, level, nextRepeat, parseQuickAdd, planDay, streak, weekStart } from './lib.ts'
+import { addDays, clock, eventsOn, leitner, level, newer, nextRepeat, parseQuickAdd, planDay, streak, weekStart } from './lib.ts'
 
 test('dates', () => {
   assert.equal(addDays('2026-12-31', 1), '2027-01-01')
@@ -29,6 +29,13 @@ test('streak counts back from today or yesterday', () => {
   assert.equal(streak(new Set(['2026-12-09', '2026-12-08', '2026-12-07']), '2026-12-09'), 3)
   assert.equal(streak(new Set(['2026-12-08', '2026-12-07']), '2026-12-09'), 2)
   assert.equal(streak(new Set(['2026-12-06']), '2026-12-09'), 0)
+})
+
+test('newer compares versions by number, not text', () => {
+  assert.equal(newer('0.10.0', '0.9.3'), true)
+  assert.equal(newer('0.4.1', '0.4.0'), true)
+  assert.equal(newer('0.4.0', '0.4.0'), false)
+  assert.equal(newer('0.3.9', '0.4.0'), false)
 })
 
 test('leitner', () => {
