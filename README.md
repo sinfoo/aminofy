@@ -52,6 +52,10 @@ Everything is stored on your computer. There is no account, no server and no tra
 
 ## Install
 
+### Download
+
+Get `Studentify_0.1.0_x64-setup.exe` from the [latest release](https://github.com/sinfoo/studentify/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen shows a warning: choose **More info → Run anyway**.
+
 ### Build from source
 
 You need [Node.js 20+](https://nodejs.org), [Rust](https://rustup.rs) and the [Tauri prerequisites for Windows](https://tauri.app/start/prerequisites/) (Microsoft C++ Build Tools; WebView2 ships with Windows 11).
