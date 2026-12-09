@@ -50,13 +50,13 @@ The full list of 100 features and the daily flow is in [docs/FEATURES.md](docs/F
 
 ## Private by design
 
-Everything is stored on your computer. There is no account, no server and no tracking, and the app works with no internet connection. Use **Settings → Export backup** to save your data as a JSON file.
+Everything is stored on your computer. There is no account, no server and no tracking, and the app works with no internet connection. The only thing it ever fetches is the newest version number from GitHub, to tell you when an update is out; you can turn that off in Settings. Use **Settings → Export backup** to save your data as a JSON file.
 
 ## Install
 
 ### Download
 
-Get `Aminofy_0.3.0_x64-setup.exe` from the [latest release](https://github.com/sinfoo/aminofy/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen shows a warning: choose **More info → Run anyway**.
+Get `Aminofy_0.4.0_x64-setup.exe` from the [latest release](https://github.com/sinfoo/aminofy/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen shows a warning: choose **More info → Run anyway**.
 
 ### Build from source
 

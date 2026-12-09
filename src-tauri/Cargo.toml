@@ -1,6 +1,6 @@
 [package]
 name = "aminofy"
-version = "0.3.0"
+version = "0.4.0"
 description = "Study planner, timetable and focus timers"
 authors = ["sinfoo"]
 edition = "2024"
