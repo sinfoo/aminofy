@@ -56,7 +56,7 @@ const COLLS = Object.keys(emptyData()) as Coll[]
 
 const defaults = {
   settings: {
-    name: '', theme: 'auto', accent: '#5B46C9', dailyGoalMin: 120, presetId: 'classic',
+    name: '', theme: 'light', accent: '#5B46C9', dailyGoalMin: 120, presetId: 'classic',
     custom: { focus: 30, short: 5, long: 15 }, rounds: 4, autoStart: false, sound: true, notify: true, autoUpdate: true,
     collapsed: false, onboarded: false, dayStart: 7, dayEnd: 23,
     age: null, school: '', level: '', field: '', studyTime: '', joined: '',
