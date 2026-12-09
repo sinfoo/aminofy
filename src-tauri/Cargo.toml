@@ -1,6 +1,6 @@
 [package]
 name = "studentify"
-version = "0.1.0"
+version = "0.2.0"
 description = "Study planner, timetable and focus timers"
 authors = ["sinfoo"]
 edition = "2024"

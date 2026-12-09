@@ -56,7 +56,7 @@ Everything is stored on your computer. There is no account, no server and no tra
 
 ### Download
 
-Get `Studentify_0.1.0_x64-setup.exe` from the [latest release](https://github.com/sinfoo/studentify/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen shows a warning: choose **More info → Run anyway**.
+Get `Studentify_0.2.0_x64-setup.exe` from the [latest release](https://github.com/sinfoo/studentify/releases/latest) and run it. The installer is not code-signed yet, so Windows SmartScreen shows a warning: choose **More info → Run anyway**.
 
 ### Build from source
 
