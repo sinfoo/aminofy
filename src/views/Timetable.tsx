@@ -8,7 +8,8 @@ import { TaskRow } from './Tasks'
 
 const MODES = [['day', 'Day'], ['week', 'Week'], ['month', 'Month']] as const
 type Mode = (typeof MODES)[number][0]
-const H = 48
+const ROW = 48 // px per grid row: one hour zoomed out, 30 minutes zoomed in
+const ZOOMS = [['1', '1 hour'], ['2', '30 min']] as const
 const KINDS = { class: 'Class', study: 'Study block', exam: 'Exam', other: 'Other' }
 type Draft = Partial<Ev> & { date: string; start: string; end: string }
 const dm = (k: string, o: Intl.DateTimeFormatOptions) => parseKey(k).toLocaleDateString(undefined, o)
@@ -16,13 +17,15 @@ const dm = (k: string, o: Intl.DateTimeFormatOptions) => parseKey(k).toLocaleDat
 export default function Timetable() {
   const events = useStore(s => s.events), subjects = useStore(s => s.subjects), tasks = useStore(s => s.tasks), objectives = useStore(s => s.objectives)
   const { dayStart, dayEnd } = useStore(s => s.settings)
-  const add = useStore(s => s.add), say = useStore(s => s.say)
+  const add = useStore(s => s.add), update = useStore(s => s.update), say = useStore(s => s.say)
   const [mode, setMode] = useState<Mode>('week'), [cursor, setCursor] = useState(dateKey()), [draft, setDraft] = useState<Draft | null>(null)
+  const [zoom, setZoom] = useState<'1' | '2'>('1'), [drag, setDrag] = useState<Pick<Ev, 'id' | 'date' | 'start' | 'end'> | null>(null)
+  const H = ROW * +zoom, step = 60 / +zoom, dragged = useRef(false)
   const now = useNow(30000)
   const today = dateKey(now)
   const color = useMemo(() => new Map(subjects.map(s => [s.id, s.color])), [subjects])
   const body = useRef<HTMLDivElement>(null)
-  useEffect(() => { body.current?.scrollTo({ top: Math.max(0, (new Date().getHours() - dayStart - 2) * H) }) }, [mode, dayStart])
+  useEffect(() => { body.current?.scrollTo({ top: Math.max(0, (new Date().getHours() - dayStart - 2) * H) }) }, [mode, dayStart, H])
 
   const days = mode === 'day' ? [cursor] : Array.from({ length: 7 }, (_, i) => addDays(weekStart(cursor), i))
   const move = (dir: number) => {
@@ -45,6 +48,33 @@ export default function Timetable() {
     say(`${blocks.length} study block${blocks.length > 1 ? 's' : ''} added to ${day === today ? 'today' : 'that day'}`, () => useStore.setState({ events: before }))
   }
 
+  /** Drag a block to another time or day. Snaps to half a grid row; a plain click still opens the editor. */
+  const startDrag = (p: React.PointerEvent, ev: Ev, col: string) => {
+    dragged.current = false
+    if (p.button) return
+    const x = p.clientX, y = p.clientY, scroll = body.current?.scrollTop ?? 0, len = hm(ev.end) - hm(ev.start), snap = step / 2
+    let to: typeof drag = null, over = col
+    const moveTo = (m: PointerEvent) => {
+      if (!to && Math.hypot(m.clientX - x, m.clientY - y) < 5) return
+      const dy = m.clientY - y + (body.current?.scrollTop ?? 0) - scroll
+      const start = Math.max(dayStart * 60, Math.min(dayEnd * 60 - len, hm(ev.start) + Math.round(((dy / H) * 60) / snap) * snap))
+      over = document.elementsFromPoint(m.clientX, m.clientY).find((n): n is HTMLElement => n instanceof HTMLElement && !!n.dataset.date)?.dataset.date ?? over
+      setDrag(to = { id: ev.id, date: addDays(ev.date, days.indexOf(over) - days.indexOf(col)), start: toHM(start), end: toHM(start + len) })
+    }
+    const drop = () => {
+      window.removeEventListener('pointermove', moveTo); window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop)
+      setDrag(null)
+      if (!to) return
+      dragged.current = true
+      if (to.date === ev.date && to.start === ev.start) return
+      const before = events
+      update('events', ev.id, { date: to.date, start: to.start, end: to.end })
+      say(`Moved to ${dm(over, { weekday: 'long' })}, ${to.start}${ev.repeat === 'weekly' ? ', every week' : ''}`, () => useStore.setState({ events: before }))
+    }
+    window.addEventListener('pointermove', moveTo); window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop)
+  }
+  const shown = drag ? events.map(e => (e.id === drag.id ? { ...e, ...drag } : e)) : events
+
   const cols = `48px repeat(${days.length}, minmax(0, 1fr))`
   const nowTop = ((new Date(now).getHours() * 60 + new Date(now).getMinutes() - dayStart * 60) / 60) * H
   const total = (dayEnd - dayStart) * H
@@ -57,6 +87,7 @@ export default function Timetable() {
         <button className="btn sm" onClick={() => setCursor(today)}>Today</button>
         <button className="icon-btn" onClick={() => move(1)} aria-label="Next"><ChevronRight size={18} /></button>
         <span className="grow" />
+        {mode !== 'month' && <Seg options={ZOOMS} value={zoom} onChange={setZoom} label="Grid size" />}
         <Seg options={MODES} value={mode} onChange={setMode} label="Range" />
         <button className="btn primary" onClick={() => setDraft({ date: mode === 'day' ? cursor : today, start: '09:00', end: '10:00' })}><Plus size={16} />Add to timetable</button>
         <button className="btn soft" onClick={autoPlan} title="Place your open tasks into free time"><Sparkles size={16} />Plan my day</button>
@@ -72,14 +103,14 @@ export default function Timetable() {
                 {days.map(d => <div key={d} className={d === today ? 'today' : ''}>{dm(d, { weekday: 'short' })}<b>{parseKey(d).getDate()}</b></div>)}
               </div>
               <div className="tt-body" ref={body} style={{ gridTemplateColumns: cols }}>
-                <div className="tt-hours">{Array.from({ length: dayEnd - dayStart }, (_, i) => <div key={i}>{toHM((dayStart + i) * 60)}</div>)}</div>
+                <div className="tt-hours">{Array.from({ length: (dayEnd - dayStart) * +zoom }, (_, i) => <div key={i}>{toHM(dayStart * 60 + i * step)}</div>)}</div>
                 {days.map(d => {
-                  const evs = eventsOn(events, d)
+                  const evs = eventsOn(shown, d)
                   return (
-                    <div key={d} className="tt-col" style={{ height: total }}
+                    <div key={d} className="tt-col" data-date={d} style={{ height: total }}
                       onClick={e => {
                         if (e.target !== e.currentTarget) return
-                        const min = dayStart * 60 + Math.floor(((e.nativeEvent.offsetY / H) * 60) / 30) * 30
+                        const min = dayStart * 60 + Math.floor(((e.nativeEvent.offsetY / H) * 60) / step) * step
                         setDraft({ date: d, start: toHM(min), end: toHM(Math.min(min + 60, dayEnd * 60, 23 * 60 + 59)) })
                       }}>
                       {d === today && nowTop > 0 && nowTop < total && <div className="tt-now" style={{ top: nowTop }} />}
@@ -87,9 +118,10 @@ export default function Timetable() {
                         const lane = evs.slice(0, i).filter(o => overlaps(o, e)).length
                         const top = ((hm(e.start) - dayStart * 60) / 60) * H, h = Math.max(22, ((hm(e.end) - hm(e.start)) / 60) * H - 2)
                         return (
-                          <button key={e.id} className={'tt-ev ' + (e.planned ? 'planned' : e.kind)} title={`${e.title} ${e.start} – ${e.end}`}
+                          <button key={e.id} className={'tt-ev ' + (e.planned ? 'planned' : e.kind) + (drag?.id === e.id ? ' dragging' : '')} title={`${e.title} ${e.start} – ${e.end}. Drag to move.`}
+                            onPointerDown={p => startDrag(p, events.find(o => o.id === e.id)!, d)}
                             style={{ top: Math.max(0, top), height: h, left: 3 + lane * 16, zIndex: 1 + lane, ['--c' as string]: color.get(e.subjectId ?? '') ?? '#5B6470' }}
-                            onClick={() => setDraft({ ...e, date: e.repeat === 'weekly' ? e.date : d })}>
+                            onClick={() => { if (dragged.current) return void (dragged.current = false); setDraft({ ...e, date: e.repeat === 'weekly' ? e.date : d }) }}>
                             <b className="truncate">{e.title}</b>
                             {h > 34 && <span>{e.start} – {e.end}</span>}
                             {h > 54 && e.location && <span><br />{e.location}</span>}
@@ -108,7 +140,7 @@ export default function Timetable() {
               {tasks.filter(t => t.due === cursor).map(t => <TaskRow key={t.id} t={t} compact />)}
               {objectives.flatMap(o => o.milestones.filter(m => m.due === cursor).map(m => <div key={m.id} className="item"><span className="badge">Milestone</span><span className={'grow truncate' + (m.done ? ' strike' : '')}>{m.title}</span></div>))}
               {objectives.filter(o => o.deadline === cursor).map(o => <div key={o.id} className="item"><span className="badge acc">Goal deadline</span><span className="grow truncate">{o.title}</span></div>)}
-              {!tasks.some(t => t.due === cursor) && !objectives.some(o => o.deadline === cursor || o.milestones.some(m => m.due === cursor)) && <p className="muted">Nothing due. Click an empty slot in the grid to add something.</p>}
+              {!tasks.some(t => t.due === cursor) && !objectives.some(o => o.deadline === cursor || o.milestones.some(m => m.due === cursor)) && <p className="muted">Nothing due. Click an empty slot in the grid to add something, or drag a block to move it.</p>}
             </div>
           )}
         </div>

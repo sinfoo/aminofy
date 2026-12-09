@@ -90,9 +90,9 @@ All of these are in the app today.
 64. Event types: class, study block, exam, other
 65. Room or place on each event
 66. Colour by subject
-67. Click any empty slot to create an event at that time
+67. Click any empty slot to create an event at that time, or drag a block to another time or day (with undo)
 68. Current-time line
-69. Previous, next and Today navigation
+69. Previous, next and Today navigation, and a grid zoom: 1 hour or 30 minutes per row
 70. Overlapping events shown side by side, with an overlap warning when saving
 71. Task due dates, objective deadlines and milestones on the month grid
 72. "Due this day" panel in day view
